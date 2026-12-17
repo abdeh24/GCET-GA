@@ -1,4 +1,4 @@
-name: Build templates
+name: Build templates (WINDOWS & LINUX)
 on: workflow_dispatch
 
 jobs:
@@ -34,7 +34,7 @@ jobs:
       - name: Build
         run: |
           scons platform=${{ matrix.platform }} target=template_release arch=x86_64 \
-            production=yes optimize=size lto=thin debug_symbols=no \
+            production=yes optimize=size lto=auto debug_symbols=no \
             disable_3d=yes deprecated=no \
             module_text_server_adv_enabled=no module_text_server_fb_enabled=yes \
             ${{ matrix.extra }} -j2
