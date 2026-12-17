@@ -8,10 +8,10 @@ jobs:
         include:
           - name: linux
             platform: linuxbsd
-            extra: use_static_cpp=yes
+            extra: use_static_cpp=yes accesskit=no
           - name: windows
             platform: windows
-            extra: use_mingw=yes
+            extra: use_mingw=yes accesskit=no d3d12=no
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
