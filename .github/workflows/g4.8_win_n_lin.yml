@@ -4,14 +4,15 @@ on: workflow_dispatch
 jobs:
   build:
     strategy:
+      fail-fast: false
       matrix:
         include:
           - name: linux
             platform: linuxbsd
-            extra: use_static_cpp=yes accesskit=no
+            extra: use_static_cpp=yes accesskit=no module_raycast_enabled=no module_lightmapper_rd_enabled=no
           - name: windows
             platform: windows
-            extra: use_mingw=yes accesskit=no d3d12=no
+            extra: use_mingw=yes accesskit=no d3d12=no module_raycast_enabled=no module_lightmapper_rd_enabled=no
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -31,15 +32,32 @@ jobs:
         run: |
           sudo update-alternatives --set x86_64-w64-mingw32-gcc /usr/bin/x86_64-w64-mingw32-gcc-posix
           sudo update-alternatives --set x86_64-w64-mingw32-g++ /usr/bin/x86_64-w64-mingw32-g++-posix
+      - name: Restore SCons cache
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ github.workspace }}/scons-cache
+          key: scons-${{ matrix.name }}-${{ github.run_id }}
+          restore-keys: |
+            scons-${{ matrix.name }}-
       - name: Build
+        env:
+          SCONS_CACHE: ${{ github.workspace }}/scons-cache
+          SCONS_CACHE_LIMIT: 3072
         run: |
           scons platform=${{ matrix.platform }} target=template_release arch=x86_64 \
             production=yes optimize=size lto=auto debug_symbols=no \
             disable_3d=yes deprecated=no \
             module_text_server_adv_enabled=no module_text_server_fb_enabled=yes \
             ${{ matrix.extra }} -j2
+      - name: Save SCons cache
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ github.workspace }}/scons-cache
+          key: scons-${{ matrix.name }}-${{ github.run_id }}
       - uses: actions/upload-artifact@v4
         with:
           name: template-${{ matrix.name }}
           path: bin/*
           retention-days: 7
+
