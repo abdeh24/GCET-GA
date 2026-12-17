@@ -1,0 +1,45 @@
+name: Build templates
+on: workflow_dispatch
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        include:
+          - name: linux
+            platform: linuxbsd
+            extra: use_static_cpp=yes
+          - name: windows
+            platform: windows
+            extra: use_mingw=yes
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: godotengine/godot
+          ref: 4.8-stable
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+      - run: pip install scons
+      - name: Deps
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential pkg-config libx11-dev libxcursor-dev libxinerama-dev libgl1-mesa-dev libglu-dev libasound2-dev libpulse-dev libudev-dev libxi-dev libxrandr-dev mingw-w64
+      - name: Windows MinGW posix
+        if: matrix.platform == 'windows'
+        run: |
+          sudo update-alternatives --set x86_64-w64-mingw32-gcc /usr/bin/x86_64-w64-mingw32-gcc-posix
+          sudo update-alternatives --set x86_64-w64-mingw32-g++ /usr/bin/x86_64-w64-mingw32-g++-posix
+      - name: Build
+        run: |
+          scons platform=${{ matrix.platform }} target=template_release arch=x86_64 \
+            production=yes optimize=size lto=thin debug_symbols=no \
+            disable_3d=yes deprecated=no \
+            module_text_server_adv_enabled=no module_text_server_fb_enabled=yes \
+            ${{ matrix.extra }} -j2
+      - uses: actions/upload-artifact@v4
+        with:
+          name: template-${{ matrix.name }}
+          path: bin/*
+          retention-days: 7
