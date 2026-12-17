@@ -15,11 +15,11 @@ jobs:
             extra: use_mingw=yes accesskit=no d3d12=no module_raycast_enabled=no module_lightmapper_rd_enabled=no
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           repository: godotengine/godot
           ref: 4.8-stable
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.x'
       - run: pip install scons
@@ -33,7 +33,7 @@ jobs:
           sudo update-alternatives --set x86_64-w64-mingw32-gcc /usr/bin/x86_64-w64-mingw32-gcc-posix
           sudo update-alternatives --set x86_64-w64-mingw32-g++ /usr/bin/x86_64-w64-mingw32-g++-posix
       - name: Restore SCons cache
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v5
         with:
           path: ${{ github.workspace }}/scons-cache
           key: scons-${{ matrix.name }}-${{ github.run_id }}
@@ -51,13 +51,19 @@ jobs:
             ${{ matrix.extra }} -j2
       - name: Save SCons cache
         if: always()
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v5
         with:
           path: ${{ github.workspace }}/scons-cache
           key: scons-${{ matrix.name }}-${{ github.run_id }}
-      - uses: actions/upload-artifact@v4
+      - name: List bin
+        run: ls -lh bin/
+      - uses: actions/upload-artifact@v7
         with:
           name: template-${{ matrix.name }}
-          path: bin/*
+          path: |
+            bin/godot.*.template_release.*
+            !bin/*.a
+            !bin/*.lib
+            !bin/*.pdb
+          if-no-files-found: error
           retention-days: 7
-
