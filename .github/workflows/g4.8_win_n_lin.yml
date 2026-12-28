@@ -48,6 +48,7 @@ jobs:
             production=yes optimize=size lto=auto debug_symbols=no \
             disable_3d=yes deprecated=no \
             module_text_server_adv_enabled=no module_text_server_fb_enabled=yes \
+            ccflags="-march=x86-64-v2 -mtune=generic" \
             ${{ matrix.extra }} -j2
       - name: Save SCons cache
         if: always()
@@ -55,15 +56,17 @@ jobs:
         with:
           path: ${{ github.workspace }}/scons-cache
           key: scons-${{ matrix.name }}-${{ github.run_id }}
-      - name: List bin
-        run: ls -lh bin/
+      - name: Rename outputs
+        run: |
+          prefix="bin/godot.${{ matrix.platform }}.template_release"
+          for f in ${prefix}.x86_64*; do
+            case "$f" in *.a|*.lib|*.pdb) continue;; esac
+            mv "$f" "bin/${{ matrix.name }}_release${f#$prefix}"
+          done
+          ls -lh bin/
       - uses: actions/upload-artifact@v7
         with:
-          name: template-${{ matrix.name }}
-          path: |
-            bin/godot.*.template_release.*
-            !bin/*.a
-            !bin/*.lib
-            !bin/*.pdb
+          name: ${{ matrix.name }}_release.x86_64
+          path: bin/${{ matrix.name }}_release.x86_64*
           if-no-files-found: error
           retention-days: 7
